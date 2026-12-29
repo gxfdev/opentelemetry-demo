@@ -8452,12 +8452,13 @@ metadata:
     app.kubernetes.io/instance: opentelemetry-demo
     app.kubernetes.io/version: "11.3.1"
 spec:
-  type: ClusterIP
+  type: NodePort
   ports:
     - name: service
       port: 80
       protocol: TCP
       targetPort: 3000
+      nodePort: 30081
   selector:
     app.kubernetes.io/name: grafana
     app.kubernetes.io/instance: opentelemetry-demo
@@ -8547,11 +8548,12 @@ metadata:
     app.kubernetes.io/version: "1.53.0"
     app.kubernetes.io/component: service-query
 spec:
-  clusterIP: None
+  type: NodePort
   ports:
     - name: http-query
       port: 16686
       targetPort: 16686
+      nodePort: 30086
     - name: grpc-query
       port: 16685
       targetPort: 16685
@@ -8874,11 +8876,12 @@ metadata:
     app.kubernetes.io/version: "1.12.0"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
-  type: ClusterIP
+  type: NodePort
   ports:
     - port: 8080
       name: tcp-service
       targetPort: 8080
+      nodePort: 30080
   selector:
     
     opentelemetry.io/name: opentelemetry-demo-frontendproxy
@@ -8947,11 +8950,12 @@ metadata:
     app.kubernetes.io/version: "1.12.0"
     app.kubernetes.io/part-of: opentelemetry-demo
 spec:
-  type: ClusterIP
+  type: NodePort
   ports:
     - port: 8089
       name: tcp-service
       targetPort: 8089
+      nodePort: 30089
   selector:
     
     opentelemetry.io/name: opentelemetry-demo-loadgenerator
