@@ -330,6 +330,25 @@ data:
           statements:
           - replace_pattern(name, "\\?.*", "")
           - replace_match(name, "GET /api/products/*", "GET /api/products/{productId}")
+      # 动态采样：错误链路与慢链路始终保留，正常流量按 baseline-policy 的 sampling_percentage 采样
+      # 调比例：改 sampling_percentage 后同步本文件，并把 otelcol Deployment 的 checksum/config 注解改个版本号触发滚动重启
+      tail_sampling:
+        decision_wait: 5s
+        num_traces: 10000
+        expected_new_traces_per_sec: 100
+        policies:
+          - name: errors-policy
+            type: status_code
+            status_code:
+              status_codes: [ERROR]
+          - name: latency-policy
+            type: latency
+            latency:
+              threshold_ms: 500
+          - name: baseline-policy
+            type: probabilistic
+            probabilistic:
+              sampling_percentage: 100
     receivers:
       httpcheck/frontendproxy:
         targets:
@@ -405,6 +424,7 @@ data:
           - memory_limiter
           - resource
           - transform
+          - tail_sampling
           - batch
           receivers:
           - otlp
@@ -8844,6 +8864,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: opentelemetry-demo-frontendproxy
+  namespace: otel-demo
   labels:
     
     opentelemetry.io/name: opentelemetry-demo-frontendproxy
@@ -8916,6 +8937,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: opentelemetry-demo-loadgenerator
+  namespace: otel-demo
   labels:
     
     opentelemetry.io/name: opentelemetry-demo-loadgenerator
@@ -9098,6 +9120,7 @@ spec:
         app.kubernetes.io/instance: opentelemetry-demo
         app.kubernetes.io/version: "11.3.1"
       annotations:
+        sidecar.istio.io/inject: "false"
         checksum/config: 66402109ab73b3549330f38a66f20b78067ca4fdd1b77fc12fd760727d05f34c
         checksum/sc-dashboard-provider-config: e70bf6a851099d385178a76de9757bb0bef8299da6d8443602590e44f05fdf24
         checksum/secret: bed677784356b2af7fb0d87455db21f077853059b594101a4f6532bfbd962a7f
@@ -9227,6 +9250,7 @@ spec:
         app.kubernetes.io/instance: opentelemetry-demo
         app.kubernetes.io/component: all-in-one
       annotations:
+        sidecar.istio.io/inject: "false"
         prometheus.io/port: "14269"
         prometheus.io/scrape: "true"
     spec:
@@ -9333,7 +9357,8 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: c953028ca96450ba37c5dbeb9458b2c6a8a733dc3fc5784339c7b2df5619a16a
+        sidecar.istio.io/inject: "false"
+        checksum/config: otel-demo-relay-tail-sampling-v1
         opentelemetry_community_demo: "true"
         prometheus.io/port: "9464"
         prometheus.io/scrape: "true"
@@ -9388,7 +9413,7 @@ spec:
                   apiVersion: v1
                   fieldPath: status.podIP
             - name: GOMEMLIMIT
-              value: "160MiB"
+              value: "800MiB"
           livenessProbe:
             httpGet:
               path: /
@@ -9399,7 +9424,7 @@ spec:
               port: 13133
           resources:
             limits:
-              memory: 200Mi
+              memory: 1Gi
           volumeMounts:
             - mountPath: /conf
               name: opentelemetry-collector-configmap
@@ -9437,6 +9462,8 @@ spec:
     rollingUpdate: null
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         app.kubernetes.io/component: server
         app.kubernetes.io/name: prometheus
@@ -9527,6 +9554,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-accountingservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-accountingservice
@@ -9591,6 +9620,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-adservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-adservice
@@ -9657,6 +9688,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-cartservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-cartservice
@@ -9733,6 +9766,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-checkoutservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-checkoutservice
@@ -9819,6 +9854,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-currencyservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-currencyservice
@@ -9881,6 +9918,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-emailservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-emailservice
@@ -9943,6 +9982,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-flagd
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-flagd
@@ -10056,6 +10097,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-frauddetectionservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-frauddetectionservice
@@ -10124,6 +10167,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-frontend
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-frontend
@@ -10214,6 +10259,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-frontendproxy
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-frontendproxy
@@ -10310,6 +10357,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-imageprovider
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-imageprovider
@@ -10372,6 +10421,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-kafka
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-kafka
@@ -10440,6 +10491,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-loadgenerator
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-loadgenerator
@@ -10518,6 +10571,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-paymentservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-paymentservice
@@ -10586,6 +10641,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-productcatalogservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-productcatalogservice
@@ -10650,6 +10707,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-quoteservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-quoteservice
@@ -10716,6 +10775,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-recommendationservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-recommendationservice
@@ -10786,6 +10847,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-shippingservice
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-shippingservice
@@ -10848,6 +10911,8 @@ spec:
       opentelemetry.io/name: opentelemetry-demo-valkey
   template:
     metadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
       labels:
         
         opentelemetry.io/name: opentelemetry-demo-valkey
@@ -10917,6 +10982,7 @@ spec:
         app.kubernetes.io/version: "2.18.0"
         app.kubernetes.io/component: otel-demo-opensearch
       annotations:
+        sidecar.istio.io/inject: "false"
         configchecksum: 6b540fc53745495be7b7bc6fdf907e4fa78e90b008ac9ff231c3b50a12e2d80
     spec:
       securityContext:
